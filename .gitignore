@@ -1,0 +1,30 @@
+# Secrets et configuration locale : ne jamais versionner
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform (l'état peut contenir des secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+*.tfvars
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Documents déposés pendant les tests
+uploads/
+data/
+
+# Éditeur et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
