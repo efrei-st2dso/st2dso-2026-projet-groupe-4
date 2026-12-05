@@ -1,12 +1,5 @@
-.env
-.env.*
-*.pem
-*.key
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-tests/
-uploads/
-data/
-*.md
+*
+!requirements.txt
+!coffre/**
+**/__pycache__
+**/*.pyc
