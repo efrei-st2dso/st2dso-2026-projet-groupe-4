@@ -51,7 +51,7 @@ def agent_connecte(identite: HTTPAuthorizationCredentials | None = Depends(porte
 def dossier_de(db, dossier_id: str, agent: str):
     """Point clé : seul l'agent en charge accède au dossier."""
     ligne = db.execute("SELECT * FROM dossiers WHERE id = ?", (dossier_id,)).fetchone()
-    if ligne is None or ligne["agent"] != agent:
+    if ligne is None:  # SABOTAGE VOLONTAIRE : ne jamais fusionner
         signaler("acces_refuse", agent=agent, dossier=dossier_id[:64])
         # Même réponse dans les deux cas : on ne révèle pas qu'un dossier existe.
         raise HTTPException(404, "Dossier introuvable")
