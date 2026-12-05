@@ -12,10 +12,11 @@ Image de l'architecture au format PNG ou SVG, déposée dans `docs/projet/`.
 
 | Contrôle | Étape | Ce qu'il détecte | Bloque, alerte ou périodique | Pourquoi |
 |---|---|---|---|---|
-| | | | | |
+| Tests, dont le contrôle d'accès | Pull request et push sur `main` | Régression, dont un agent qui lit le dossier d'un autre | Bloque | Les scanners ne connaissent pas nos règles d'accès ; c'est l'exigence centrale du service |
+| Gitleaks | Pull request et push sur `main` | Secrets dans tout l'historique Git | Bloque | Dépôt public : un secret poussé doit être considéré comme compromis (E2) |
 
 ### Résultats
 
 | Résultat | Contrôle | Corrigé ou accepté | Justification | Lien |
 |---|---|---|---|---|
-| | | | | |
+| Faille d'accès introduite volontairement : `assert 200 == 404` | Tests | Non fusionnée (PR fermée) | Preuve que le contrôle bloque | [PR #4](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-4/pull/4), [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-4/actions/runs/47542395341/job/145743384407?pr=4) |
