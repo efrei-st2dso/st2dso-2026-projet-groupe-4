@@ -10,4 +10,4 @@ Une ligne par tâche confiée à une IA (pas par message).
 | 04/12 | Claude | Première version de l'application, tests et dépendances verrouillées | 8 tests exécutés avec succès sur notre PC le 04/12 ; test manuel le 05/12 : dépôt et consultation réussis, l'agent Bob reçoit 404 sur le dossier d'Alice ; relecture du code à faire en PR | À compléter |
 | 04/12 | Claude | Dockerfile durci et `.dockerignore` | Sur notre PC le 04/12 : `docker build` réussi, `/health` répond, `id` donne uid=10001 (non root), conteneur `healthy` avec système de fichiers en lecture seule et capacités retirées | À compléter |
 | 05/12 | Claude | Script `essai_local.py` pour tester à la main | Lancé sur notre PC, connexion avec les jetons affichés réussie | À compléter |
-| 05/12 | Claude | Pipeline CI, premier contrôle : tests | À compléter : run GitHub Actions | À compléter |
+| 05/12 | Claude | Pipeline CI, premier contrôle : tests | Run GitHub Actions réussi le 05/12 sur la PR #3 (job `tests`, 13 s) | À compléter |
