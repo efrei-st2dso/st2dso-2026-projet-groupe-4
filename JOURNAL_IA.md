@@ -12,3 +12,4 @@ Une ligne par tâche confiée à une IA (pas par message).
 | 05/12 | Claude | Pipeline CI, premier contrôle : tests | Run GitHub Actions réussi le 05/12 sur la PR #3 (job `tests`, 13 s) | Aucune erreur |
 | 05/12 | Claude | Ajout de Gitleaks au pipeline (version et empreinte épinglées) | Run réussi le 05/12 sur la PR #5, `tests` et `gitleaks` verts | Aucune erreur |
 | 05/12 | Claude | Configuration Dependabot (pip, docker, github-actions) | À compléter : onglet Dependabot et première PR ouverte | Aucune erreur |
+| 06/12 | Claude | Job Trivy sur l'image (version et empreinte épinglées) | À compléter : run GitHub Actions | Je n'ai pas pu exécuter Trivy moi-même (base de failles inaccessible) : workflow non testé avant la PR |
