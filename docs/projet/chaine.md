@@ -14,6 +14,7 @@ Image de l'architecture au format PNG ou SVG, déposée dans `docs/projet/`.
 |---|---|---|---|---|
 | Tests, dont le contrôle d'accès | Pull request et push sur `main` | Régression, dont un agent qui lit le dossier d'un autre | Bloque | Les scanners ne connaissent pas nos règles d'accès ; c'est l'exigence centrale du service |
 | Gitleaks | Pull request et push sur `main` | Secrets dans tout l'historique Git | Bloque | Dépôt public : un secret poussé doit être considéré comme compromis (E2) |
+| Trivy (image) | Pull request et push sur `main` | Failles connues des paquets de l'image et des bibliothèques Python | Bloque sur les critiques avec correctif ; rapport pour les autres | Bloquer tout finirait par faire désactiver le contrôle (E4) |
 
 ### Résultats
 
