@@ -51,7 +51,7 @@ resource "azurerm_container_app" "coffre" {
     external_enabled           = true
     target_port                = 8000
     transport                  = "http"
-    allow_insecure_connections = false # HTTP is redirected to HTTPS
+    allow_insecure_connections = true # HTTP is redirected to HTTPS
 
     traffic_weight {
       latest_revision = true
