@@ -1,0 +1,99 @@
+name: publish
+
+# Runs on main only: a pull request never publishes anything.
+# Builds the image, refuses to publish it if it has a fixable CRITICAL vulnerability,
+# pushes it to GHCR, produces its SBOM (CycloneDX), signs it (Cosign keyless),
+# attaches the SBOM as a signed attestation, then verifies both.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # push the image to GHCR
+      id-token: write # keyless signature: GitHub vouches for this job
+    env:
+      TRIVY_VERSION: "0.76.2"
+      TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+
+      - name: Install Trivy (pinned, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+          echo "${TRIVY_SHA256}  ${archive}" | sha256sum --check
+          tar -xzf "$archive" trivy
+
+      - name: Build the image
+        working-directory: app
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/coffre"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build \
+            --build-arg GIT_SHA="$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "$IMAGE:$GITHUB_SHA" .
+
+      - name: Block on fixable CRITICAL vulnerabilities
+        run: '"$RUNNER_TEMP/trivy" image --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"'
+
+      - name: Generate the SBOM (CycloneDX)
+        run: '"$RUNNER_TEMP/trivy" image --format cyclonedx --output "$RUNNER_TEMP/sbom.cdx.json" "$IMAGE:$GITHUB_SHA"'
+
+      - name: Push to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          REF="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"
+          echo "REF=$REF" >> "$GITHUB_ENV"
+          echo "Published by digest: $REF"
+
+      - name: Sign the image (Cosign keyless)
+        run: cosign sign --yes "$REF"
+
+      - name: Attach the SBOM as a signed attestation
+        run: cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom.cdx.json" "$REF"
+
+      - name: Verify signature and attestation
+        run: |
+          IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish.yml@refs/heads/main"
+          ISSUER="https://token.actions.githubusercontent.com"
+          cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$REF"
+          cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$REF"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Image published and verified"
+            echo ""
+            echo "- Digest reference: \`$REF\`"
+            echo "- Source commit: \`$GITHUB_SHA\`"
+            echo "- Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
