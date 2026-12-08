@@ -1,0 +1,130 @@
+name: deploy
+
+# Deploys the vault to Azure. Manual trigger, from main only.
+# The job PAUSES on the "production" environment until a reviewer who is not the
+# person who started it approves. Only then does it obtain the Azure deploy identity.
+#
+# Order: pick the commit -> find its image digest -> verify signature and SBOM
+# attestation -> terraform plan -> terraform apply -> check what actually runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Full SHA of a commit already merged into main. Empty = latest commit of main."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production # <- the pause with required reviewers happens here
+    permissions:
+      contents: read
+      id-token: write # OIDC token, accepted by Azure only for the production environment
+    env:
+      # Terraform authenticates to Azure by OIDC, with the deploy identity. No secret.
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
+      TF_VAR_agents: ${{ vars.AGENTS }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the commit (it must be on main)
+        env:
+          INPUT_COMMIT: ${{ inputs.commit }}
+        run: |
+          SHA="${INPUT_COMMIT:-$GITHUB_SHA}"
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Not a full commit SHA: $SHA"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "Commit $SHA is not part of main: refusing to deploy it."; exit 1
+          fi
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/coffre" >> "$GITHUB_ENV"
+
+      - name: Find the image digest of that commit
+        run: |
+          DIGEST="$(docker buildx imagetools inspect "$IMAGE:$SHA" --format '{{.Manifest.Digest}}')"
+          if ! [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "No image published for commit $SHA (got: $DIGEST)"; exit 1
+          fi
+          echo "REF=$IMAGE@$DIGEST" >> "$GITHUB_ENV"
+          echo "Image to deploy: $IMAGE@$DIGEST"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+
+      # Refuses anything that was not signed by publish.yml running on main.
+      - name: Verify signature and SBOM attestation
+        run: |
+          IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish.yml@refs/heads/main"
+          ISSUER="https://token.actions.githubusercontent.com"
+          cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$REF"
+          cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$REF"
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform init (remote state, access by identity)
+        working-directory: infra
+        env:
+          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+          TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TFSTATE_CONTAINER" \
+            -backend-config="key=groupe-4.tfstate" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true"
+
+      - name: Terraform plan
+        working-directory: infra
+        run: terraform plan -input=false -var "image=$REF" -out="$RUNNER_TEMP/tfplan"
+
+      - name: Terraform apply (exactly the plan above)
+        working-directory: infra
+        run: terraform apply -input=false "$RUNNER_TEMP/tfplan"
+
+      # Proof of what runs: the live service must report the commit we chose.
+      - name: Check what really runs in production
+        working-directory: infra
+        run: |
+          URL="$(terraform output -raw url)"
+          for i in $(seq 1 18); do
+            if RESPONSE="$(curl -fsS --max-time 20 "$URL/version")"; then break; fi
+            echo "Waiting for the app to start ($i/18)..."; sleep 10
+          done
+          echo "Service answers: $RESPONSE"
+          echo "$RESPONSE" | grep -q "\"$SHA\"" || { echo "The service does not run commit $SHA"; exit 1; }
+          {
+            echo "### Deployed to production"
+            echo ""
+            echo "- Address: $URL"
+            echo "- Commit: \`$SHA\`"
+            echo "- Image: \`$REF\`"
+            echo "- Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
