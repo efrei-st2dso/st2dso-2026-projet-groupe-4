@@ -65,3 +65,31 @@ jobs:
       # in infra/.checkov.yaml, with the reason written next to it.
       - name: Scan the Terraform code
         run: checkov --directory infra --framework terraform --compact
+
+  policy:
+    name: policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CONFTEST_VERSION: "0.71.1"
+      CONFTEST_SHA256: "c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install conftest (pinned, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/${archive}"
+          echo "${CONFTEST_SHA256}  ${archive}" | sha256sum --check
+          tar -xzf "$archive" conftest
+
+      # The rules are code: they have their own tests, so a broken rule cannot silently allow everything.
+      - name: Test the rules themselves
+        run: '"$RUNNER_TEMP/conftest" verify --policy policy'
+
+      # Blocks the pull request if the Terraform code breaks one of the rules.
+      - name: Refuse dangerous infrastructure
+        run: '"$RUNNER_TEMP/conftest" test --parser hcl2 --policy policy infra/*.tf'
