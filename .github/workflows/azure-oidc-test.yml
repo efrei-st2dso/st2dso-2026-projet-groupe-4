@@ -1,0 +1,40 @@
+name: azure-oidc-test
+
+# Temporary check: prove that the pipeline reaches Azure with no secret (OIDC),
+# using the read-only "plan" identity. Nothing is created or changed in Azure.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/azure-oidc-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub hand this job an OIDC token
+
+concurrency:
+  group: azure-oidc-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  azure-read-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sign in to Azure (OIDC, read-only identity)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Who am I?
+        run: az account show --query "{subscription:name, user:user.name, type:user.type}" -o table
+
+      - name: Read our resource group (read-only)
+        run: az group show --name "${{ vars.AZURE_RESOURCE_GROUP }}" --query "{name:name, location:location, state:properties.provisioningState}" -o table
