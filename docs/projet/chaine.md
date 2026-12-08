@@ -15,6 +15,12 @@ Image de l'architecture au format PNG ou SVG, déposée dans `docs/projet/`.
 | Tests, dont le contrôle d'accès | Pull request et push sur `main` | Régression, dont un agent qui lit le dossier d'un autre | Bloque | Les scanners ne connaissent pas nos règles d'accès ; c'est l'exigence centrale du service |
 | Gitleaks | Pull request et push sur `main` | Secrets dans tout l'historique Git | Bloque | Dépôt public : un secret poussé doit être considéré comme compromis (E2) |
 | Trivy (image) | Pull request et push sur `main` | Failles connues des paquets de l'image et des bibliothèques Python | Bloque sur les critiques avec correctif ; rapport pour les autres | Bloquer tout finirait par faire désactiver le contrôle (E4) |
+| Terraform : format et validité | Pull request et push sur `main` | Code d'infrastructure mal formé ou invalide | Bloque | Une erreur est vue avant d'atteindre Azure (E5) |
+| Checkov | Pull request et push sur `main` | Configurations dangereuses connues dans le Terraform | Bloque | Contrôle générique maintenu par d'autres ; couvre ce que nous n'avons pas pensé à écrire (E5) |
+| Règles Rego (conftest) | Pull request et push sur `main` | HTTP en clair, image sans digest, secret en clair, ressource hors liste, stockage public, dépassement de taille | Bloque | Nos propres exigences : Checkov n'a pas vu le HTTP autorisé (voir résultats). Les règles ont leurs tests (E5) |
+| Publication signée : SBOM, signature Cosign, attestation | Push sur `main` | Image non produite par le pipeline, composants inconnus | Bloque la publication (critique corrigeable) | On doit prouver quel code, quelles dépendances et quel pipeline ont fabriqué la version (E3) |
+| Vérification avant déploiement : commit dans `main`, signature, attestation | Déploiement | Image non signée par `publish.yml` sur `main`, commit hors `main` | Bloque | Azure ne vérifie pas les signatures : c'est le pipeline qui refuse (E3) |
+| Approbation de l'environnement `production` | Déploiement | Mise en production par une seule personne | Bloque (relecteur autre que l'auteur) | Personne ne met du code en production seul (E1) |
 
 ### Résultats
 
@@ -25,3 +31,5 @@ Image de l'architecture au format PNG ou SVG, déposée dans `docs/projet/`.
 | util-linux (montage, `nsenter`) et systemd-homed : pas de correctif publié | Trivy | Accepté, revue à la prochaine mise à jour de l'image | Outils système que l'application n'appelle pas ; l'attaquant devrait déjà exécuter du code dans un conteneur non root, en lecture seule, sans capacités | idem |
 | OpenSSL : déni de service via QUIC, correctif 3.5.10 disponible | Trivy | Reporté (mise à jour de l'image de base par Dependabot) | Le service parle HTTP sur TCP, pas QUIC ; correctif attendu avec la prochaine image de base | idem |
 | SQLite : déni de service par dépassement de tampon, pas de correctif | Trivy | Accepté, revue à la prochaine mise à jour | Requêtes paramétrées, aucune requête SQL écrite par un utilisateur | idem |
+| HTTP en clair autorisé introduit volontairement (`allow_insecure_connections = true`) | Règles Rego (R2) | Non fusionnée (PR fermée) | Preuve que le contrôle bloque ; Checkov est resté vert sur cette même PR : sans nos règles, la faille passait | [PR #21](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-4/pull/21) |
+| Déploiement du 08/12 : image vérifiée (signature, attestation), approuvé par un autre membre, `/version` renvoie le commit déployé `f7a46c3` | Vérification avant déploiement, approbation `production` | Conforme | Prouve la chaîne de bout en bout (E1, E3) | [run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-4/actions/runs/48161894661) |
