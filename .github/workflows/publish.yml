@@ -8,9 +8,6 @@ name: publish
 on:
   push:
     branches: [main]
-    paths:
-      - "app/**"
-      - ".github/workflows/publish.yml"
   workflow_dispatch:
 
 permissions:
