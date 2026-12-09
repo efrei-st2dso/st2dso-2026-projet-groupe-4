@@ -1,8 +1,7 @@
-# Qui doit relire quoi. À compléter avec les pseudos du groupe, puis retirer les "#".
-# Mettre AU MOINS DEUX personnes par ligne : un auteur ne peut pas approuver
-# sa propre PR, un propriétaire unique se bloquerait lui-même.
-# Le développeur "ESN" ne doit pas être propriétaire de /.github/ ni de /infra/.
-#
-# /.github/   @MirDriss @pseudo2
-# /infra/     @MirDriss @pseudo2
-# /policy/    @MirDriss @pseudo2
+# Qui doit relire quoi. Au moins deux personnes par ligne : un auteur ne peut pas
+# approuver sa propre PR, un propriétaire unique se bloquerait lui-même.
+# Le développeur "ESN" n'est volontairement pas propriétaire de ces dossiers :
+# il ne peut donc pas valider seul un changement de la chaîne ou de l'infrastructure.
+/.github/   @MirDriss @AlexVzq7 @eth03
+/infra/     @MirDriss @AlexVzq7 @eth03
+/policy/    @MirDriss @AlexVzq7 @eth03
