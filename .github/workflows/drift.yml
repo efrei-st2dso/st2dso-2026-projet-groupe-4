@@ -1,0 +1,91 @@
+name: drift
+
+# Detects manual changes: compares what Terraform recorded with what really exists in Azure.
+# Runs every day and on demand. It uses the READ-ONLY identity: it cannot change anything.
+#
+# "plan -refresh-only" ignores differences between the code and the state (those are
+# normal, they just wait for the next deployment). It reports only what changed in Azure
+# behind our back, for example a setting edited by hand.
+
+on:
+  schedule:
+    - cron: "23 5 * * *" # every day, 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # OIDC token: accepted by Azure for the read-only identity on main
+      issues: write # to open the alert issue
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
+      TF_VAR_agents: ${{ vars.AGENTS }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform init (remote state, read-only identity)
+        working-directory: infra
+        env:
+          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+          TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TFSTATE_CONTAINER" \
+            -backend-config="key=groupe-4.tfstate" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true"
+
+      # Exit code of "plan -detailed-exitcode": 0 = nothing changed, 1 = error, 2 = drift found.
+      - name: Look for drift
+        id: drift
+        working-directory: infra
+        run: |
+          set +e
+          IMAGE="$(terraform output -raw image)"
+          terraform plan -refresh-only -detailed-exitcode -input=false -var "image=$IMAGE"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Alert (open an issue)
+        if: steps.drift.outputs.code == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Infrastructure drift detected"
+          if [ -z "$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$TITLE" --body "Azure no longer matches what Terraform recorded: something was changed outside the pipeline. Details: $RUN_URL. Find who changed it, then either revert it or reproduce it in the code through a pull request."
+          fi
+
+      - name: Fail the run if something is wrong
+        if: steps.drift.outputs.code != '0'
+        run: |
+          echo "Drift check ended with code ${{ steps.drift.outputs.code }} (2 = drift found, 1 = error)."
+          exit 1
