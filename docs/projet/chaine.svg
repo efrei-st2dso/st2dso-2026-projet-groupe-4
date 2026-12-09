@@ -65,31 +65,29 @@
 <text x="280" y="392" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Résultat</text>
 <text x="280" y="409" font-size="11" text-anchor="start" fill="#1a1a1a">image@sha256:... dans GHCR</text>
 <text x="280" y="424" font-size="11" text-anchor="start" fill="#1a1a1a">traçable jusqu'au commit</text>
-<rect x="515" y="110" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+<rect x="515" y="110" width="215" height="92" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
 <text x="722" y="123" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
-<text x="525" y="140" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Commit dans main ?</text>
-<text x="525" y="157" font-size="11" text-anchor="start" fill="#1a1a1a">refuse un commit hors main</text>
-<rect x="515" y="178" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
-<text x="722" y="191" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
-<text x="525" y="208" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Signature valide ?</text>
-<text x="525" y="225" font-size="11" text-anchor="start" fill="#1a1a1a">identité = publish.yml sur main</text>
-<rect x="515" y="246" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
-<text x="722" y="259" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
-<text x="525" y="276" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Plan + politiques</text>
-<text x="525" y="293" font-size="11" text-anchor="start" fill="#1a1a1a">Checkov et Rego sur le plan</text>
-<rect x="515" y="314" width="215" height="76" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
-<text x="722" y="327" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
-<text x="525" y="344" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Approbation production</text>
-<text x="525" y="361" font-size="11" text-anchor="start" fill="#1a1a1a">relecteur autre que l'auteur</text>
-<text x="525" y="376" font-size="11" text-anchor="start" fill="#1a1a1a">admin sans contournement</text>
-<rect x="515" y="398" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
-<text x="722" y="411" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
-<text x="525" y="428" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Apply par digest</text>
-<text x="525" y="445" font-size="11" text-anchor="start" fill="#1a1a1a">image@sha256 uniquement</text>
-<rect x="515" y="466" width="215" height="76" rx="8" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
-<text x="525" y="496" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Contrôle /version</text>
-<text x="525" y="513" font-size="11" text-anchor="start" fill="#1a1a1a">le commit servi doit être</text>
-<text x="525" y="528" font-size="11" text-anchor="start" fill="#1a1a1a">celui qu'on a déployé</text>
+<text x="525" y="140" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Approbation production</text>
+<text x="525" y="157" font-size="11" text-anchor="start" fill="#1a1a1a">le job est en pause tant qu'un</text>
+<text x="525" y="172" font-size="11" text-anchor="start" fill="#1a1a1a">relecteur autre que l'auteur</text>
+<text x="525" y="187" font-size="11" text-anchor="start" fill="#1a1a1a">n'a pas approuvé</text>
+<rect x="515" y="210" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+<text x="722" y="223" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
+<text x="525" y="240" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Commit dans main ?</text>
+<text x="525" y="257" font-size="11" text-anchor="start" fill="#1a1a1a">refuse un commit hors main</text>
+<rect x="515" y="278" width="215" height="60" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+<text x="722" y="291" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
+<text x="525" y="308" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Signature valide ?</text>
+<text x="525" y="325" font-size="11" text-anchor="start" fill="#1a1a1a">identité = publish.yml sur main</text>
+<rect x="515" y="346" width="215" height="76" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+<text x="722" y="359" font-size="9" font-weight="bold" text-anchor="end" fill="#c0392b">BLOQUE</text>
+<text x="525" y="376" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Plan puis apply</text>
+<text x="525" y="393" font-size="11" text-anchor="start" fill="#1a1a1a">image@sha256 uniquement</text>
+<text x="525" y="408" font-size="11" text-anchor="start" fill="#1a1a1a">apply = exactement le plan</text>
+<rect x="515" y="430" width="215" height="76" rx="8" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<text x="525" y="460" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Contrôle /version</text>
+<text x="525" y="477" font-size="11" text-anchor="start" fill="#1a1a1a">le commit servi doit être</text>
+<text x="525" y="492" font-size="11" text-anchor="start" fill="#1a1a1a">celui qu'on a déployé</text>
 <rect x="760" y="110" width="215" height="92" rx="8" fill="#fff4e0" stroke="#d98c00" stroke-width="1.5"/>
 <text x="967" y="123" font-size="9" font-weight="bold" text-anchor="end" fill="#d98c00">ALERTE</text>
 <text x="770" y="140" font-size="12" font-weight="bold" text-anchor="start" fill="#1a1a1a">Scan de l'image en production</text>
