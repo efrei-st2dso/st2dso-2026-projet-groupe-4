@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="1000" height="560" fill="#ffffff"/>
+<text x="500" y="26" font-size="18" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Architecture de l'infrastructure en production</text>
+<rect x="25" y="225" width="170" height="80" rx="8" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<text x="110" y="255" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Agent Portelune</text>
+<text x="110" y="275" font-size="12" text-anchor="middle" fill="#1a1a1a">client de l'API</text>
+<text x="110" y="292" font-size="12" text-anchor="middle" fill="#1a1a1a">(jeton personnel)</text>
+<rect x="235" y="40" width="470" height="495" rx="10" fill="#f4f9ff" stroke="#0078d4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="250" y="62" font-size="13" font-weight="bold" text-anchor="start" fill="#0b5aa2">Azure : groupe de ressources du projet</text>
+<rect x="255" y="78" width="430" height="270" rx="8" fill="#e6f1fb" stroke="#0078d4" stroke-width="1.5"/>
+<text x="270" y="98" font-size="12" font-weight="bold" text-anchor="start" fill="#0b5aa2">Environnement Container Apps</text>
+<rect x="275" y="110" width="390" height="225" rx="8" fill="#ffffff" stroke="#0078d4" stroke-width="1.5"/>
+<text x="470" y="132" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Container App  projet-g4-coffre</text>
+<text x="292" y="160" font-size="12" text-anchor="start" fill="#1a1a1a">• Entrée externe, HTTPS uniquement (HTTP refusé)</text>
+<text x="292" y="188" font-size="12" text-anchor="start" fill="#1a1a1a">• 0 à 1 réplique (0,25 vCPU, 0,5 Gi), éteinte si inutilisée</text>
+<text x="292" y="216" font-size="12" text-anchor="start" fill="#1a1a1a">• Conteneur non root, système de fichiers en lecture seule</text>
+<text x="292" y="244" font-size="12" text-anchor="start" fill="#1a1a1a">• Stockage éphémère : documents de test seulement</text>
+<text x="292" y="272" font-size="12" text-anchor="start" fill="#1a1a1a">• Secret AGENTS : empreintes SHA-256 des jetons</text>
+<text x="292" y="300" font-size="12" text-anchor="start" fill="#1a1a1a">• Sondes de santé /health, version lisible sur /version</text>
+<rect x="255" y="365" width="430" height="70" rx="8" fill="#ffffff" stroke="#0078d4" stroke-width="1.5"/>
+<text x="470" y="392" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Stockage Azure : état Terraform</text>
+<text x="470" y="412" font-size="12" text-anchor="middle" fill="#1a1a1a">lu par Plan (lecture), écrit par Deploy</text>
+<rect x="255" y="450" width="430" height="70" rx="8" fill="#fff8e6" stroke="#c98a00" stroke-width="1.5"/>
+<text x="470" y="477" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Deux identités fédérées (OIDC, aucun secret)</text>
+<text x="470" y="497" font-size="12" text-anchor="middle" fill="#1a1a1a">Plan : lecture seule  |  Deploy : environnement production</text>
+<rect x="730" y="60" width="250" height="130" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>
+<text x="855" y="86" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a1a1a">GitHub Actions</text>
+<text x="855" y="108" font-size="12" text-anchor="middle" fill="#1a1a1a">publish : construit, signe</text>
+<text x="855" y="126" font-size="12" text-anchor="middle" fill="#1a1a1a">deploy : vérifie, approuvé,</text>
+<text x="855" y="144" font-size="12" text-anchor="middle" fill="#1a1a1a">applique par digest</text>
+<text x="855" y="170" font-size="12" text-anchor="middle" fill="#1a1a1a">scan et dérive : tous les jours</text>
+<rect x="730" y="230" width="250" height="120" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>
+<text x="855" y="256" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a1a1a">GHCR (registre public)</text>
+<text x="855" y="278" font-size="12" text-anchor="middle" fill="#1a1a1a">image@sha256:...</text>
+<text x="855" y="296" font-size="12" text-anchor="middle" fill="#1a1a1a">signée Cosign + SBOM</text>
+<text x="855" y="314" font-size="12" text-anchor="middle" fill="#1a1a1a">+ attestation</text>
+<rect x="730" y="390" width="250" height="110" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>
+<text x="855" y="416" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Dépôt GitHub</text>
+<text x="855" y="438" font-size="12" text-anchor="middle" fill="#1a1a1a">code, Terraform, politiques Rego</text>
+<text x="855" y="456" font-size="12" text-anchor="middle" fill="#1a1a1a">toute modification passe</text>
+<text x="855" y="474" font-size="12" text-anchor="middle" fill="#1a1a1a">par pull request relue</text>
+<line x1="195" y1="265" x2="275" y2="265" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="235" y="255" font-size="11" text-anchor="middle" fill="#333">HTTPS</text>
+<line x1="730" y1="290" x2="665" y2="250" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="690" y="318" font-size="11" text-anchor="middle" fill="#333">tire l'image par digest</text>
+<line x1="730" y1="115" x2="685" y2="115" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="708" y="106" font-size="11" text-anchor="middle" fill="#333">OIDC</text>
+<line x1="855" y1="190" x2="855" y2="230" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="880" y="215" font-size="11" text-anchor="middle" fill="#333">publie</text>
+</svg>
