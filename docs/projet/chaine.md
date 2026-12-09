@@ -2,11 +2,13 @@
 
 ## Architecture de l'infrastructure en production
 
-Image de l'architecture au format PNG ou SVG, déposée dans `docs/projet/`.
+Le client appelle le service en HTTPS ; Azure tire l'image signée depuis GHCR par son digest ; le pipeline GitHub agit sur Azure par deux identités OIDC, sans aucun secret stocké.
 
-![Architecture de l'infrastructure en production](architecture.png)
+![Architecture de l'infrastructure en production](architecture.svg)
 
 ## Chaîne, du commit à l'exploitation
+
+![Chaîne DevSecOps, du commit à l'exploitation](chaine.svg)
 
 ### Contrôles
 
