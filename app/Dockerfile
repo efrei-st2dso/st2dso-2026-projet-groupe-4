@@ -2,7 +2,7 @@
 # La même empreinte dans les deux lignes FROM.
 
 # --- Étape 1 : installer les dépendances (jetée ensuite) ---
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
 COPY requirements.txt /tmp/requirements.txt
 # Empreintes vérifiées, paquets précompilés seulement : aucun script d'installation exécuté.
 RUN python -m venv /venv \
@@ -10,7 +10,7 @@ RUN python -m venv /venv \
  && /venv/bin/pip uninstall -y pip
 
 # --- Étape 2 : l'image qui sera exécutée ---
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 # Utilisateur sans privilèges ; pip est retiré, l'application n'en a pas besoin.
 RUN python -m pip uninstall -y pip \
  && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
