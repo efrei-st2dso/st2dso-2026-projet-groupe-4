@@ -1,11 +1,14 @@
 name: drift
 
-# Detects manual changes: compares what Terraform recorded with what really exists in Azure.
-# Runs every day and on demand. It uses the READ-ONLY identity: it cannot change anything.
+# Detects manual changes: compares what Terraform recorded at the last deployment with
+# what really exists in Azure. Runs every day and on demand.
+# It uses the READ-ONLY identity: it cannot change anything.
 #
-# "plan -refresh-only" ignores differences between the code and the state (those are
-# normal, they just wait for the next deployment). It reports only what changed in Azure
-# behind our back, for example a setting edited by hand.
+# Why not "terraform plan -refresh-only"? The read-only identity is not allowed to list the
+# secrets of the Container App (403 on listSecrets), and the Azure provider needs it to
+# refresh. So we compare the two settings that matter most between what the pipeline
+# deployed (Terraform state) and a plain read of Azure: the running image (E3) and
+# the HTTPS-only setting (E5). Other settings and secret values are not compared.
 
 on:
   schedule:
@@ -28,13 +31,12 @@ jobs:
       id-token: write # OIDC token: accepted by Azure for the read-only identity on main
       issues: write # to open the alert issue
     env:
+      # Used by the Terraform backend to read the state (OIDC, read-only identity).
       ARM_USE_OIDC: "true"
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
-      TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
-      TF_VAR_agents: ${{ vars.AGENTS }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       TF_IN_AUTOMATION: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,15 +63,42 @@ jobs:
             -backend-config="use_oidc=true" \
             -backend-config="use_azuread_auth=true"
 
-      # Exit code of "plan -detailed-exitcode": 0 = nothing changed, 1 = error, 2 = drift found.
+      - name: Sign in to Azure (OIDC, read-only identity)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Output "code": 0 = no drift, 1 = technical error, 2 = drift found.
       - name: Look for drift
         id: drift
-        working-directory: infra
         run: |
           set +e
-          IMAGE="$(terraform output -raw image)"
-          terraform plan -refresh-only -detailed-exitcode -input=false -var "image=$IMAGE"
-          code=$?
+          cd infra
+
+          # 1. What we deployed (recorded in the Terraform state).
+          EXPECTED_IMAGE="$(terraform output -raw image)" || { echo "Could not read the Terraform state"; echo "code=1" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          # 2. What exists in Azure right now (a plain read, no secret involved).
+          read_azure() {
+            az resource show --resource-group "$AZURE_RESOURCE_GROUP" --resource-type Microsoft.App/containerApps \
+              --name projet-g4-coffre --api-version 2023-05-01 --query "$1" -o "$2"
+          }
+          ACTUAL_IMAGE="$(read_azure 'properties.template.containers[0].image' tsv)" || { echo "Could not read Azure"; echo "code=1" >> "$GITHUB_OUTPUT"; exit 0; }
+          ALLOW_HTTP="$(read_azure 'properties.configuration.ingress.allowInsecure' json)" || { echo "Could not read Azure"; echo "code=1" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          # 3. Compare.
+          code=0
+          if [ "$ACTUAL_IMAGE" != "$EXPECTED_IMAGE" ]; then
+            echo "DRIFT: the running image is $ACTUAL_IMAGE but the pipeline deployed $EXPECTED_IMAGE"
+            code=2
+          fi
+          if [ "$ALLOW_HTTP" != "false" ]; then
+            echo "DRIFT: clear-text HTTP is allowed in Azure (allowInsecure=$ALLOW_HTTP), the code says it is forbidden"
+            code=2
+          fi
+          [ "$code" = "0" ] && echo "No drift: the image and HTTPS setting match what the pipeline deployed."
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit 0
 
@@ -86,6 +115,8 @@ jobs:
 
       - name: Fail the run if something is wrong
         if: steps.drift.outputs.code != '0'
+        env:
+          CODE: ${{ steps.drift.outputs.code }}
         run: |
-          echo "Drift check ended with code ${{ steps.drift.outputs.code }} (2 = drift found, 1 = error)."
+          echo "Drift check ended with code $CODE (2 = drift found, 1 = error)."
           exit 1
