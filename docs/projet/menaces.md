@@ -14,7 +14,7 @@ Coffre de documents Portelune : une API (conteneur Python) qui reçoit et sert d
 | Une identité cloud du pipeline est détournée | Pipeline vers Azure | E2 | Haute | Deux identités séparées : Plan en lecture seule, Deploy utilisable uniquement par un job `environment: production` |
 | L'image en production n'est pas celle qu'on a construite | Registre vers Container App | E3 | Haute | Signature Cosign sans clé (identité du workflow `publish`), SBOM, déploiement par digest, vérification avant déploiement, contrôle de `/version` après |
 | Une dépendance ou l'image de base contient une faille critique | Application et image | E4 | Haute | Trivy bloquant en CI, Dependabot, scan quotidien de l'image en production avec issue et échéance à 72 h |
-| Une configuration d'infrastructure dangereuse est déployée (HTTP, accès ouvert) | Infrastructure Terraform | E5 | Haute | `terraform validate`, Checkov et règles Rego R1 à R7 bloquants en PR, plan relu avant déploiement |
+| Une configuration d'infrastructure dangereuse est déployée (HTTP, accès ouvert) | Infrastructure Terraform | E5 | Haute | `terraform validate`, Checkov et règles Rego R1 à R7 bloquants en PR, plan produit en PR, puis refait et appliqué tel quel au déploiement |
 | Une modification manuelle est faite dans Azure | Infrastructure en production | E5 | Moyenne | Détection de dérive quotidienne (état Terraform comparé à Azure), issue ouverte |
 | Un agent accède aux documents d'un autre (contrôle d'accès cassé) | Application | Confidentialité des documents | Haute | Tests de contrôle d'accès bloquants en CI (preuve : PR #4) |
 
