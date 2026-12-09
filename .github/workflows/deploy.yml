@@ -114,9 +114,14 @@ jobs:
         working-directory: infra
         run: |
           URL="$(terraform output -raw url)"
-          for i in $(seq 1 18); do
-            if RESPONSE="$(curl -fsS --max-time 20 "$URL/version")"; then break; fi
-            echo "Waiting for the app to start ($i/18)..."; sleep 10
+          # The new revision takes a moment to replace the old one, which keeps
+          # answering meanwhile. Keep asking until the service reports the commit
+          # we chose (up to 5 minutes), instead of stopping at the first answer.
+          RESPONSE=""
+          for i in $(seq 1 30); do
+            RESPONSE="$(curl -fsS --max-time 20 "$URL/version" || true)"
+            if echo "$RESPONSE" | grep -q "\"$SHA\""; then break; fi
+            echo "Waiting for the new version ($i/30), the service answered: ${RESPONSE:-nothing}"; sleep 10
           done
           echo "Service answers: $RESPONSE"
           echo "$RESPONSE" | grep -q "\"$SHA\"" || { echo "The service does not run commit $SHA"; exit 1; }
